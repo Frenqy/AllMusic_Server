@@ -52,7 +52,8 @@ public class DataSql {
 
     private static final String table1 = "CREATE TABLE IF NOT EXISTS \"allmusic_list\" (\n" +
             "  \"id\" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,\n" +
-            "  \"sid\" TEXT(40)\n" +
+            "  \"sid\" TEXT(40),\n" +
+            "  \" playFlag\" integer(1) default 0\n" +
             ");";
 
     private static final String table2 = "CREATE TABLE IF NOT EXISTS \"allmusic_mute\" (\n" +
@@ -255,7 +256,8 @@ public class DataSql {
             ResultSet set = stat.executeQuery("SELECT info_x,info_y,info_enable,lyric_x," +
                     "lyric_y,lyric_enable,list_x,list_y,list_enable,pic_x,pic_y,pic_enable,pic_size," +
                     "pic_rotate,pic_rotate_speed,info_color,info_dir,info_shadow,lyric_color," +
-                    "lyric_dir,lyric_shadow,list_color,list_dir,list_shadow,pic_dir FROM allmusic WHERE name='" + name + "'");
+                    "lyric_dir,lyric_shadow,list_color,list_dir,list_shadow,pic_dir FROM allmusic WHERE name='" + name
+                    + "'");
             HudDirType[] vas = HudDirType.values();
             HudPosObj obj = null;
             if (set.next()) {
@@ -314,10 +316,29 @@ public class DataSql {
                 init();
             }
             Statement stat = connection.createStatement();
-            ResultSet set = stat.executeQuery("SELECT sid FROM allmusic_list ORDER BY random() limit 1");
+
+            // 如果playFlag全部为1， 则全部重置为0
+            ResultSet checkSet = stat.executeQuery("SELECT count(*) FROM allmusic_list WHERE playFlag=0");
+            if (checkSet.next()) {
+                int count = checkSet.getInt(1);
+                if (count == 0) {
+                    stat.execute("UPDATE allmusic_list SET playFlag=0");
+                }
+            }
+
+            // 随机获取一个playFlag为0的歌曲，并将其playFlag设置为1
+            ResultSet set = stat
+                    .executeQuery("SELECT sid FROM allmusic_list WHERE playFlag=0 ORDER BY random() limit 1");
             String name = null;
             if (set.next()) {
                 name = set.getString(1);
+
+                // 将获取到的歌曲的playFlag设置为1
+                PreparedStatement pstmt = connection
+                        .prepareStatement("UPDATE allmusic_list SET playFlag=1 WHERE sid=?");
+                pstmt.setString(1, name);
+                pstmt.execute();
+                pstmt.close();
             }
             stat.close();
             return name;
@@ -456,9 +477,9 @@ public class DataSql {
         return Cache.banMusic.contains(name);
     }
 
-
     /***
      * a way to get ban music list
+     * 
      * @return ban music list
      */
     public static List<String> getBanMusicList() {
@@ -507,7 +528,8 @@ public class DataSql {
                 if (connection.isReadOnly() || connection.isClosed()) {
                     init();
                 }
-                PreparedStatement pstmt = connection.prepareStatement("INSERT INTO allmusic_banplayer (sid) VALUES (?)");
+                PreparedStatement pstmt = connection
+                        .prepareStatement("INSERT INTO allmusic_banplayer (sid) VALUES (?)");
                 pstmt.setString(1, player1); // 设置参数
                 pstmt.execute();
                 pstmt.close();
@@ -745,8 +767,7 @@ public class DataSql {
                     if (runnable != null) {
                         runnable.run();
                     }
-                }
-                while (runnable != null);
+                } while (runnable != null);
             } catch (Exception e) {
                 e.printStackTrace();
             }

@@ -474,24 +474,7 @@ public class PlayMusic {
         if (len == 0)
             return null;
         if (AllMusic.getConfig().playListRandom) {
-            if (len == 1)
-                return DataSql.readListItem();
-            if (len > 10) {
-                int size = AllMusic.getConfig().playListEscapeDeep;
-                if (size > len / 2) {
-                    size = len / 2;
-                }
-                while (deep.size() >= size) {
-                    deep.poll();
-                }
-                do {
-                    id = DataSql.readListItem();
-                }
-                while (deep.contains(id));
-                deep.add(id);
-            } else {
-                id = DataSql.readListItem();
-            }
+            id = DataSql.readListItem();
         } else {
             id = DataSql.readListItem(idleNow);
             idleNow++;
